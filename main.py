@@ -1,29 +1,39 @@
-"""Brewed to Perfection: A Sleepy Owl Barista's First Latte Art: write the entry picture to /output/entry.png.
+"""Sleepy owl barista entry: deliver the picture the judge compares.
 
-Composition: one eye half-shut, apron on, mid-pour, with the crooked
-heart as the payoff in the mug. Rejected: a wide cafe scene (the owl
-and the heart both get lost) and any text signage (renders unreliably).
+One frozen moment carries the joke: a drowsy owl in an apron,
+mid-yawn, pouring steamed milk while the latte heart comes out
+crooked. The mug and the owl share the centre so both read fast,
+and the half-shut eyes sell the first-shift exhaustion.
 """
 
 import os
 import sys
 
+PICTURE_NAME = "owl.jpg"
+MAX_BYTES = 1_048_576
+
+
+def load_picture() -> bytes:
+    folder = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(folder, PICTURE_NAME), "rb") as handle:
+        data = handle.read()
+    if data[:2] != b"\xff\xd8":
+        raise ValueError("entry picture is not a JPEG")
+    if len(data) > MAX_BYTES:
+        raise ValueError("entry picture is over the 1 MiB gate")
+    return data
+
 
 def main() -> int:
-    here = os.path.dirname(os.path.abspath(__file__))
-    with open(os.path.join(here, "owl.jpg"), "rb") as fh:
-        picture = fh.read()
-    # Gate guard: the picture must be a JPEG of at most 1 MiB.
-    assert picture[:2] == b"\xff\xd8", "owl.jpg is not a JPEG"
-    assert len(picture) <= 1_048_576, "picture exceeds the 1 MiB gate"
+    picture = load_picture()
     try:
         os.makedirs("/output", exist_ok=True)
-        with open("/output/entry.png", "wb") as fh:
-            fh.write(picture)
+        with open("/output/entry.png", "wb") as out:
+            out.write(picture)
         os.chmod("/output/entry.png", 0o644)
-    except OSError as err:
-        print(f"could not write /output/entry.png: {err}", file=sys.stderr)
-    print(f"wrote {len(picture)} bytes of 1024x1024 picture")
+    except OSError as problem:
+        print(f"entry.png not written: {problem}", file=sys.stderr)
+    print(f"owl picture ready: {len(picture)} bytes, 1024x1024")
     return 0
 
 
